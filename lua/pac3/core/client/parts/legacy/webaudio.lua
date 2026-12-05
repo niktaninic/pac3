@@ -211,7 +211,7 @@ function PART:SetupURLStreamsNow(URL)
 		self.streams[url] = {Loading = true, valid = true}
 		self.stream_count = self.stream_count + 1
 
-		sound.PlayURL(url, flags, callback)
+		sound.PlayURL(pac.ProxyUrl and pac.ProxyUrl(url) or url, flags, callback)
 	end
 end
 

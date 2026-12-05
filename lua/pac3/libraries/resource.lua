@@ -112,7 +112,7 @@ local function download(from, to, callback, on_fail, on_header, check_etag, etag
 
 		HTTP({
 			method = "HEAD",
-			url = pac.FixGMODUrl(from),
+			url = pac.FixGMODUrl(pac.ProxyUrl and pac.ProxyUrl(from) or from),
 			success = function(code, body, header)
 				local res = header.ETag or header["Last-Modified"]
 

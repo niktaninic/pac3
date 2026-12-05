@@ -13,6 +13,8 @@ function webaudio.Streams.CreateStream(url)
 
 	if not url:find("http",1,true) then
 		url = "asset://garrysmod/sound/" .. url
+	elseif pac.ProxyUrl then
+		url = pac.ProxyUrl(url)
 	end
 
 	local stream = setmetatable({}, webaudio.Streams.STREAM)

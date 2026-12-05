@@ -62,7 +62,34 @@ local function http(method, url, headers, cb, failcb)
 	})
 end
 
-function pac.FixUrl(url, expectedContentType)
+-- Optional caching proxy run by the server owner (e.g. https://example.com/pac/).
+-- Hosts that rate limit popular files (Dropbox, Google Drive...) get hit once by the proxy and players
+-- download from its cache. The proxy is expected to redirect (302) hosts it doesn't cache to the original url.
+local SV_PROXY = CreateConVar("sv_pac_proxy_url", "", CLIENT and {FCVAR_REPLICATED} or {FCVAR_ARCHIVE, FCVAR_REPLICATED}, "url of a caching proxy for pac web content (empty = off), e.g. https://example.com/pac/")
+local CL_PROXY
+
+if CLIENT then
+	CL_PROXY = CreateConVar("pac_proxy_enable", "1", {FCVAR_ARCHIVE}, "download pac web content through the server's caching proxy (sv_pac_proxy_url)")
+end
+
+local function proxy_escape(str)
+	-- dots are escaped too, so pac.FixGMODUrl never finds "10." or "127." inside the encoded url
+	return (str:gsub("[^%w_~%-]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+function pac.ProxyUrl(url)
+	if not isstring(url) then return url end
+
+	local base = SV_PROXY:GetString()
+	if base == "" then return url end
+	if CLIENT and not CL_PROXY:GetBool() then return url end
+	if not url:find("^https?://") then return url end
+	if url:sub(1, #base) == base then return url end
+
+	return base .. "?url=" .. proxy_escape(url)
+end
+
+local function fix_url(url, expectedContentType)
 	url = url:Trim()
 	url = url:gsub("[\"'<>\n\\]+", "")
 
@@ -103,6 +130,10 @@ function pac.FixUrl(url, expectedContentType)
 	url = url:gsub("github.com/([a-zA-Z0-9_]+)/([a-zA-Z0-9_]+)/blob/", "github.com/%1/%2/raw/")
 
 	return url
+end
+
+function pac.FixUrl(url, expectedContentType)
+	return pac.ProxyUrl(fix_url(url, expectedContentType))
 end
 
 function pac.getContentLength(url, cb, failcb)
